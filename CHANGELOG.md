@@ -14,6 +14,17 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 - **Guía para publicar una versión** ([docs/publicar-version.md](docs/publicar-version.md)): CHANGELOG, número de
   versión, etiqueta y qué hace el workflow de release, enlazada desde CONTRIBUTING.
 
+### Corregido
+
+- **El mod de apoyo ya no se puede trabar con plantillas de muchos `%s`.** Una plantilla con varios marcadores
+  separados por el mismo texto corto, comparada con un texto largo que no le corresponde, hacía que la expresión
+  regular probara cada forma de repartir el texto entre los marcadores: con 8 marcadores y 40 caracteres ya tardaba
+  más de 200 ms, y crecía sin control. Ahora cada marcador seguido de texto fijo se busca sin volver atrás, y lo que
+  antes coincidía sigue coincidiendo igual (hallazgo H-018 de la auditoría, que había quedado como sospecha).
+- **Una clave de `.lang` que empieza con `#` ya no se pierde en silencio.** El juego lee esa línea como un
+  comentario, así que la clave no se puede guardar en ese formato: ahora no se escribe y queda un aviso en el
+  registro (hallazgo H-007).
+
 ## [2.3.2] - 2026-11-28
 
 ### Corregido

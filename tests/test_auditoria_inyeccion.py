@@ -89,10 +89,13 @@ def test_lang_legacy_no_deja_meter_lineas_nuevas(textos: dict[str, str]) -> None
         assert valor == textos[clave]
 
 
-def test_lang_legacy_clave_con_almohadilla_se_pierde_al_releer() -> None:
-    """Caracterización (H-007): una clave que empieza por «#» se escribe pero al leerla es un comentario."""
-    datos = lang_legacy.escribir({"#clave": "valor", "otra": "x"})
+def test_lang_legacy_clave_con_almohadilla_avisa_y_no_se_guarda(caplog: pytest.LogCaptureFixture) -> None:
+    """H-007: una clave que empieza por «#» se leería como un comentario (igual que el juego), así que ya no se
+    escribe (antes se perdía en silencio) y queda un aviso en el registro."""
+    with caplog.at_level("WARNING", logger="modpackes"):
+        datos = lang_legacy.escribir({"#clave": "valor", "otra": "x"})
     assert lang_legacy.leer(datos) == {"otra": "x"}
+    assert "#clave" in caplog.text
 
 
 # --- JavaScript (KubeJS) -------------------------------------------------------------------------------------------
