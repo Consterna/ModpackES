@@ -141,6 +141,120 @@ class TablaTest {
     }
 
     @Test
+    void variosMarcadoresConSeparadorRepetidoNoColapsaElJuego() {
+        // Caso real (H-018 de la auditoria de pruebas totales): una plantilla con varios %s separados por el
+        // mismo texto corto, aplicada a un texto largo que nunca cuadra entera, hacia que el motor probara
+        // todas las formas de repartir el texto entre los grupos antes de rendirse: con 8 marcadores y solo 40
+        // caracteres ya tardaba 225 ms, y seguia creciendo sin control (confirmado al investigar el hallazgo).
+        Tabla t = tabla("a%sa%sa%sa%sa%sa%sa%sa%s!", "a%sa%sa%sa%sa%sa%sa%sa%s!");
+        StringBuilder largo = new StringBuilder();
+        for (int i = 0; i < 1_000_000; i++) {
+            largo.append('a'); // nunca termina en "!": la plantilla entera nunca cuadra
+        }
+        long inicio = System.nanoTime();
+        assertNull(t.traducir(largo.toString()));
+        long ms = (System.nanoTime() - inicio) / 1_000_000;
+        assertTrue(ms < 2000, "tardo " + ms + " ms en un millon de caracteres: deberia ser casi instantaneo");
+    }
+
+    @Test
+    void marcadoresSeguidosDeTextoRepetidoSiguenCoincidiendoBien() {
+        // El arreglo de H-018 cambia cómo se busca el molde: confirma que lo que antes coincidía bien sigue
+        // coincidiendo igual, incluido cuando el separador se repite dentro del propio dato capturado.
+        Tabla t = tabla("Slot: %s, %s, %s!", "Ranura: %s, %s, %s!");
+        assertEquals("Ranura: a, b, c!", t.traducir("Slot: a, b, c!"));
+        assertEquals("Ranura: uno, dos y tres, cuatro!", t.traducir("Slot: uno, dos y tres, cuatro!"));
+        assertNull(t.traducir("Slot: a, b!")); // falta un dato
+        assertNull(t.traducir("Slot: a, b, c")); // sin el "!" final
+    }
+
+    @Test
+    void marcadoresSeguidosSinTextoFijoEntreMedioSiguenFuncionando() {
+        Tabla t = tabla("AB%s%sCD", "XY%s%sZW");
+        assertEquals("XY12ZW", t.traducir("AB12CD"));
+    }
+
+    @Test
+    void unNumeroCedeSusUltimasCifrasAlTextoQueSigue() {
+        // Revisión del PR #60: con «%d» seguido de una cifra fija, el número tiene que dejarle esa cifra al molde
+        Tabla t = tabla("Day %d2", "Día %d2");
+        assertEquals("Día 12", t.traducir("Day 12"));
+        assertNull(t.traducir("Day 2")); // el número no puede quedar vacío
+    }
+
+    @Test
+    void unDatoPuedeLlevarDentroElSeparadorSiElRestoLoExige() {
+        // Revisión del PR #60: la primera «, » no sirve porque después no viene un número: el dato sigue hasta la otra
+        Tabla t = tabla("Name %s, %d items", "Nombre %s, %d objetos");
+        assertEquals("Nombre A, nope, 2 objetos", t.traducir("Name A, nope, 2 items"));
+        assertEquals("Nombre A, 2 objetos", t.traducir("Name A, 2 items"));
+    }
+
+    @Test
+    void eligeElMismoRepartoQueLaExpresionRegularDeAntes() {
+        // La referencia es el molde como expresión regular (`%s` → `(.+?)`, `%d` → `(-?\d+)`), que era la forma
+        // anterior a H-018: en textos cortos su retroceso no importa y sirve de oráculo para comparar los
+        // repartos. Alfabeto chico y sin espacios, para que haya muchas coincidencias y casos ambiguos.
+        java.util.Random azar = new java.util.Random(60);
+        String[] piezas = {"a", "b", ",", "1", "2", "-", "ab", ", "};
+        int coincidencias = 0;
+        for (int caso = 0; caso < 4000; caso++) {
+            int grupos = 1 + azar.nextInt(4);
+            StringBuilder clave = new StringBuilder();
+            StringBuilder regex = new StringBuilder("^");
+            StringBuilder valor = new StringBuilder("ES");
+            String[] tramos = new String[grupos + 1];
+            boolean[] numero = new boolean[grupos];
+            for (int i = 0; i <= grupos; i++) {
+                StringBuilder tramo = new StringBuilder();
+                int largo = azar.nextInt(3);
+                for (int j = 0; j < largo; j++) {
+                    tramo.append(piezas[azar.nextInt(piezas.length)].replace(" ", ""));
+                }
+                tramos[i] = tramo.toString();
+                clave.append(tramos[i]);
+                regex.append(java.util.regex.Pattern.quote(tramos[i]));
+                if (i < grupos) {
+                    numero[i] = azar.nextBoolean();
+                    clave.append(numero[i] ? "%d" : "%s");
+                    regex.append(numero[i] ? "(-?\\d+)" : "(.+?)");
+                    valor.append("|%").append(i + 1).append("$s");
+                }
+            }
+            clave.insert(0, "Q#Q#"); // texto fijo suficiente para que la plantilla se acepte
+            regex.insert(1, "Q#Q#").append('$');
+            java.util.regex.Pattern oraculo = java.util.regex.Pattern.compile(regex.toString(), java.util.regex.Pattern.DOTALL);
+            Tabla t = tabla(clave.toString(), valor.toString());
+            for (int intento = 0; intento < 6; intento++) {
+                StringBuilder texto = new StringBuilder("Q#Q#");
+                for (int i = 0; i <= grupos; i++) {
+                    texto.append(azar.nextInt(4) == 0 ? piezas[azar.nextInt(piezas.length)].replace(" ", "") : tramos[i]);
+                    if (i < grupos) {
+                        int largo = 1 + azar.nextInt(3);
+                        for (int j = 0; j < largo; j++) {
+                            texto.append(numero[i] && azar.nextInt(3) > 0
+                                    ? String.valueOf(azar.nextInt(10))
+                                    : piezas[azar.nextInt(piezas.length)].replace(" ", ""));
+                        }
+                    }
+                }
+                java.util.regex.Matcher m = oraculo.matcher(texto);
+                String esperado = null;
+                if (m.matches()) {
+                    StringBuilder salida = new StringBuilder("ES");
+                    for (int i = 1; i <= grupos; i++) {
+                        salida.append('|').append(m.group(i));
+                    }
+                    esperado = salida.toString();
+                    coincidencias++;
+                }
+                assertEquals(esperado, t.traducir(texto.toString()), "molde «" + clave + "», texto «" + texto + "»");
+            }
+        }
+        assertTrue(coincidencias > 2000, "pocas coincidencias para que la comparación diga algo: " + coincidencias);
+    }
+
+    @Test
     void lasPlantillasSobrevivenAlCombinarYSeCuentan() {
         Tabla a = tabla("Hello %s, welcome back!", "¡Hola %s, bienvenido de nuevo!", "Exact text here", "Texto exacto");
         Tabla total = a.combinar(tabla("Another %d things here", "Otras %d cosas aquí"));

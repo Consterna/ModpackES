@@ -198,55 +198,53 @@ public final class Tabla {
         final String clave;
         final String valor;
         final String fijo; // el texto de la clave sin los marcadores
-        final String prefijo; // lo que va antes del primer marcador: descarta rápido lo que no coincide
-        final Pattern patron;
+        final String[] tramos; // el texto fijo entre marcadores: uno más que grupos (el primero puede ser "")
+        final boolean[] esNumero; // por grupo: %d (un entero, con signo opcional) o %s (cualquier texto no vacío)
         final List<Object> destino; // trozos de texto y números de grupo (Integer, desde 1)
 
-        private Plantilla(String clave, String valor, String fijo, String prefijo, Pattern patron, List<Object> destino) {
+        private Plantilla(String clave, String valor, String fijo, String[] tramos, boolean[] esNumero,
+                List<Object> destino) {
             this.clave = clave;
             this.valor = valor;
             this.fijo = fijo;
-            this.prefijo = prefijo;
-            this.patron = patron;
+            this.tramos = tramos;
+            this.esNumero = esNumero;
             this.destino = destino;
         }
 
         /** {@code null} si la plantilla no es segura (poco texto fijo o marcadores que no cuadran). */
         static Plantilla crear(String clave, String valor) {
-            StringBuilder regex = new StringBuilder("^");
+            // Separa la clave en los tramos de texto fijo entre marcadores (uno más que marcadores) y qué tipo es
+            // cada marcador (%s o %d). Ver `capturar` para cómo se usan.
+            List<String> segmentos = new ArrayList<>();
+            List<Integer> argumentos = new ArrayList<>(); // qué argumento llena cada grupo (ver `destino`)
+            List<Boolean> esDigito = new ArrayList<>();
             StringBuilder fijo = new StringBuilder();
-            String prefijo = null;
-            int grupos = 0;
+            StringBuilder segmentoActual = new StringBuilder();
             int ultimo = 0;
             int siguiente = 1;
-            // Argumento de String.format que llena cada grupo: «%2$s of %1$s» captura primero el 2 y después el 1
-            List<Integer> argumentos = new ArrayList<>();
             Matcher m = MARCADOR.matcher(clave);
             while (m.find()) {
                 String tramo = clave.substring(ultimo, m.start());
+                segmentoActual.append(tramo);
                 fijo.append(tramo);
-                if (!tramo.isEmpty()) {
-                    regex.append(Pattern.quote(tramo));
-                }
                 if (m.group(2).equals("%")) {
+                    segmentoActual.append('%');
                     fijo.append('%');
-                    regex.append(Pattern.quote("%"));
                 } else {
-                    if (prefijo == null) {
-                        prefijo = clave.substring(0, m.start());
-                    }
-                    grupos++;
+                    segmentos.add(segmentoActual.toString());
+                    segmentoActual = new StringBuilder();
                     argumentos.add(m.group(1) != null ? Integer.parseInt(m.group(1)) : siguiente++);
-                    regex.append(m.group(2).equals("d") ? "(-?\\d+)" : "(.+?)");
+                    esDigito.add(m.group(2).equals("d"));
                 }
                 ultimo = m.end();
             }
             String cola = clave.substring(ultimo);
+            segmentoActual.append(cola);
             fijo.append(cola);
-            if (!cola.isEmpty()) {
-                regex.append(Pattern.quote(cola));
-            }
-            regex.append('$');
+            segmentos.add(segmentoActual.toString());
+
+            int grupos = argumentos.size();
             if (grupos == 0 || sinBordes(fijo.toString()).length() < MINIMO_FIJO) {
                 return null;
             }
@@ -254,8 +252,12 @@ public final class Tabla {
             if (destino == null) {
                 return null;
             }
-            return new Plantilla(clave, valor, fijo.toString(), prefijo == null ? "" : prefijo,
-                    Pattern.compile(regex.toString(), Pattern.DOTALL), destino);
+
+            boolean[] numeros = new boolean[grupos];
+            for (int i = 0; i < grupos; i++) {
+                numeros[i] = esDigito.get(i);
+            }
+            return new Plantilla(clave, valor, fijo.toString(), segmentos.toArray(new String[0]), numeros, destino);
         }
 
         /** Trozos del español; cada dato apunta al grupo de la clave que llenó ese mismo argumento. */
@@ -295,22 +297,116 @@ public final class Tabla {
         }
 
         String aplicar(String texto) {
-            if (!prefijo.isEmpty() && !texto.startsWith(prefijo)) {
-                return null;
-            }
-            Matcher m = patron.matcher(texto);
-            if (!m.matches()) {
+            String[] datos = capturar(texto);
+            if (datos == null) {
                 return null;
             }
             StringBuilder salida = new StringBuilder();
             for (Object parte : destino) {
                 if (parte instanceof Integer) {
-                    salida.append(m.group((Integer) parte));
+                    salida.append(datos[(Integer) parte - 1]);
                 } else {
                     salida.append((String) parte);
                 }
             }
             return salida.toString();
+        }
+
+        /**
+         * Los datos de cada grupo si {@code texto} es este molde entero, o {@code null}. Elige el mismo reparto que
+         * daría la expresión regular {@code ^tramo0(.+?)tramo1(-?\d+)…$} (cada %s lo más corto posible, cada %d lo
+         * más largo, en orden), pero en tiempo lineal. La expresión regular, cuando el texto no cuadra, prueba cada
+         * forma de repartirlo entre los grupos antes de rendirse, y eso crece sin control con la cantidad de
+         * marcadores: con 8 marcadores separados por el mismo texto corto ya tardaba más de 200 ms con solo 40
+         * caracteres (H-018). Aquí se calcula primero, de atrás hacia adelante, desde qué posiciones el resto del
+         * molde todavía puede cuadrar, y después se elige cada grupo hacia adelante sin volver atrás nunca.
+         */
+        String[] capturar(String texto) {
+            int n = texto.length();
+            int grupos = esNumero.length;
+            String ultimo = tramos[grupos];
+            if (!texto.startsWith(tramos[0]) || !texto.endsWith(ultimo)
+                    || n < tramos[0].length() + ultimo.length() + grupos) {
+                return null; // descarte rápido: cada grupo tiene al menos un carácter
+            }
+            int[] finDeCifras = new int[n + 1]; // dónde termina la racha de cifras que empieza en cada posición
+            finDeCifras[n] = n;
+            for (int i = n - 1; i >= 0; i--) {
+                finDeCifras[i] = esCifra(texto.charAt(i)) ? finDeCifras[i + 1] : i;
+            }
+            // cuadra[g][q]: con lo anterior al grupo g ya leído hasta q, el resto del molde cuadra con texto[q..n)
+            boolean[][] cuadra = new boolean[grupos + 1][];
+            cuadra[grupos] = new boolean[n + 1];
+            cuadra[grupos][n] = true;
+            int[] previas = new int[n + 2]; // previas[x]: cuántos cortes válidos hay en [0, x)
+            for (int g = grupos - 1; g >= 0; g--) {
+                boolean[] despues = cuadra[g + 1];
+                String tramo = tramos[g + 1];
+                for (int e = 0; e <= n; e++) {
+                    previas[e + 1] = previas[e] + (corteValido(texto, e, tramo, despues) ? 1 : 0);
+                }
+                boolean[] actual = new boolean[n + 1];
+                for (int q = 0; q < n; q++) {
+                    int desde; // el primer y el último corte posibles del grupo que empieza en q
+                    int hasta;
+                    if (esNumero[g]) {
+                        int cifras = texto.charAt(q) == '-' ? q + 1 : q;
+                        desde = cifras + 1;
+                        hasta = finDeCifras[cifras < n ? cifras : n];
+                    } else {
+                        desde = q + 1;
+                        hasta = n;
+                    }
+                    actual[q] = desde <= hasta && previas[hasta + 1] - previas[desde] > 0;
+                }
+                cuadra[g] = actual;
+            }
+            int q = tramos[0].length();
+            if (!cuadra[0][q]) {
+                return null;
+            }
+            String[] datos = new String[grupos];
+            for (int g = 0; g < grupos; g++) {
+                String tramo = tramos[g + 1];
+                int corte = -1;
+                if (esNumero[g]) { // %d: la racha de cifras más larga que deje cuadrar el resto
+                    int cifras = texto.charAt(q) == '-' ? q + 1 : q;
+                    for (int e = finDeCifras[cifras]; e > cifras; e--) {
+                        if (corteValido(texto, e, tramo, cuadra[g + 1])) {
+                            corte = e;
+                            break;
+                        }
+                    }
+                } else { // %s: el dato más corto que deje cuadrar el resto
+                    for (int e = q + 1; e <= n; e++) {
+                        if (corteValido(texto, e, tramo, cuadra[g + 1])) {
+                            corte = e;
+                            break;
+                        }
+                    }
+                }
+                if (corte < 0) {
+                    return null; // no pasa: `cuadra` ya garantizó que existe
+                }
+                datos[g] = texto.substring(q, corte);
+                q = corte + tramo.length();
+            }
+            return datos;
+        }
+
+        /** Un grupo puede terminar en {@code e}: ahí empieza su tramo, y con el tramo leído el resto cuadra. */
+        private static boolean corteValido(String texto, int e, String tramo, boolean[] despues) {
+            int siguiente = e + tramo.length();
+            if (siguiente > texto.length() || !despues[siguiente] || !texto.startsWith(tramo, e)) {
+                return false;
+            }
+            // como `.` de una expresión regular: un dato no parte en dos un carácter de dos unidades (emoji…)
+            return e == 0 || e == texto.length()
+                    || !(Character.isHighSurrogate(texto.charAt(e - 1)) && Character.isLowSurrogate(texto.charAt(e)));
+        }
+
+        private static boolean esCifra(char c) {
+            return c >= '0' && c <= '9'; // como \d sin UNICODE_CHARACTER_CLASS
         }
     }
 }

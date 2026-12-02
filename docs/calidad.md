@@ -717,6 +717,32 @@ corpus de auditoría completo (`foto_corpus.py`, 14 packs representativos) y aho
 
 El ciclo de estabilización queda cerrado con la versión **2.3.2**.
 
+## 2 de diciembre de 2026 · cierre de los hallazgos documentados de la auditoría de pruebas totales
+
+El usuario pidió un segundo ciclo: cerrar todo bug conocido de **toda la aplicación** (no solo traducción) antes
+de retomar mejoras. Punto de partida: los 9 hallazgos que la auditoría de pruebas totales (23 de noviembre)
+había dejado «documentados» o «sospecha» sin corregir, más un repaso del resto del código (interfaz,
+`mod-runtime/`, workflows de CI) que no encontró ningún otro bug, `TODO`/`FIXME`/`HACK` real, ni manejo de
+errores débil.
+
+**Ya estaban corregidos** (la auditoría no se había actualizado): H-020 (el estimador de costo; confirmado hoy
+con datos reales: el real queda un 5-13 % por encima del estimado, lejos del 20-30 % original) y H-024 (la
+fecha ya se muestra en hora local). **D4** (KubeJS `withName`/`withCustomName`/`withLore`) ya estaba resuelto
+como decisión documentada en `docs/cobertura.md` desde el 23 de noviembre: esas tres llamadas no se tocan.
+
+**Corregidos en este ciclo:** H-018 (ver el CHANGELOG), H-007, H-009 y H-017 (ver el CHANGELOG). H-018 en
+particular pasó de «sospecha» a confirmado con una medición directa: una plantilla de 8 marcadores `%s` sobre un
+texto de 40 caracteres que nunca cuadra tardaba 225 ms y seguía creciendo sin control; con el arreglo, 0 ms
+incluso con un millón de caracteres, verificado con la suite Java real de las tres familias de loader.
+
+**Sin tocar, con su razón:** H-006 (ya defendido en otro punto), H-031 (PySide6 6.12.1 todavía no está en PyPI)
+y H-046 (riesgo bajo: Gemini responde en JSON y el español no usa `&`). H-032 (motores compatibles con OpenAI)
+quedó sin probar: ninguno de los cuatro (OpenRouter, DeepSeek, LM Studio, Ollama) tenía clave guardada ni estaba
+corriendo localmente al revisar esto.
+
+Verificado con `scripts/verificar.py` completo y la suite Java real (Forge, Fabric y NeoForge) para los cambios
+del mod de apoyo.
+
 ## Cómo repetirlo
 
 ```

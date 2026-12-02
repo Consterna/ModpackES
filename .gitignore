@@ -13,6 +13,8 @@ build/
 dist/
 *.spec.bak
 validador/clases/
+# El juego de prueba escribe aquí al correr las pruebas Java de cada proyecto del mod de apoyo
+mod-runtime/*/logs/
 
 # Bancos de pruebas con copias de modpacks reales (pesados y de terceros)
 .corpus/
