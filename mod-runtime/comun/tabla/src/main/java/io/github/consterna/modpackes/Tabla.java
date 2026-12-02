@@ -213,40 +213,38 @@ public final class Tabla {
 
         /** {@code null} si la plantilla no es segura (poco texto fijo o marcadores que no cuadran). */
         static Plantilla crear(String clave, String valor) {
-            StringBuilder regex = new StringBuilder("^");
+            // Primera pasada: separa la clave en los tramos de texto fijo entre marcadores (uno más que
+            // marcadores) y qué tipo es cada marcador (%s o %d), sin construir todavía la expresión regular:
+            // hace falta conocer el tramo SIGUIENTE antes de decidir cómo protege cada grupo (ver más abajo).
+            List<String> segmentos = new ArrayList<>();
+            List<Integer> argumentos = new ArrayList<>(); // qué argumento llena cada grupo (ver `destino`)
+            List<Boolean> esDigito = new ArrayList<>();
             StringBuilder fijo = new StringBuilder();
-            String prefijo = null;
-            int grupos = 0;
+            StringBuilder segmentoActual = new StringBuilder();
             int ultimo = 0;
             int siguiente = 1;
-            // Argumento de String.format que llena cada grupo: «%2$s of %1$s» captura primero el 2 y después el 1
-            List<Integer> argumentos = new ArrayList<>();
             Matcher m = MARCADOR.matcher(clave);
             while (m.find()) {
                 String tramo = clave.substring(ultimo, m.start());
+                segmentoActual.append(tramo);
                 fijo.append(tramo);
-                if (!tramo.isEmpty()) {
-                    regex.append(Pattern.quote(tramo));
-                }
                 if (m.group(2).equals("%")) {
+                    segmentoActual.append('%');
                     fijo.append('%');
-                    regex.append(Pattern.quote("%"));
                 } else {
-                    if (prefijo == null) {
-                        prefijo = clave.substring(0, m.start());
-                    }
-                    grupos++;
+                    segmentos.add(segmentoActual.toString());
+                    segmentoActual = new StringBuilder();
                     argumentos.add(m.group(1) != null ? Integer.parseInt(m.group(1)) : siguiente++);
-                    regex.append(m.group(2).equals("d") ? "(-?\\d+)" : "(.+?)");
+                    esDigito.add(m.group(2).equals("d"));
                 }
                 ultimo = m.end();
             }
             String cola = clave.substring(ultimo);
+            segmentoActual.append(cola);
             fijo.append(cola);
-            if (!cola.isEmpty()) {
-                regex.append(Pattern.quote(cola));
-            }
-            regex.append('$');
+            segmentos.add(segmentoActual.toString());
+
+            int grupos = argumentos.size();
             if (grupos == 0 || sinBordes(fijo.toString()).length() < MINIMO_FIJO) {
                 return null;
             }
@@ -254,7 +252,31 @@ public final class Tabla {
             if (destino == null) {
                 return null;
             }
-            return new Plantilla(clave, valor, fijo.toString(), prefijo == null ? "" : prefijo,
+
+            // Segunda pasada: arma el patrón. Un grupo seguido de otro marcador («%s algo %s») es peligroso si
+            // se deja perezoso sin más (`.+?`): si el texto nunca cuadra entera, el motor prueba cada forma de
+            // repartir el texto entre los grupos antes de rendirse, y eso crece sin control con la cantidad de
+            // marcadores (confirmado con una plantilla de 8 marcadores: ya tarda más de 200 ms con solo 40
+            // caracteres, y sigue creciendo). Un grupo con texto fijo después se escribe en cambio como
+            // «lo que no empiece el tramo siguiente, de forma posesiva, una vez decidido no se reconsidera» —
+            // sigue siendo el primer lugar donde aparece ese tramo, pero sin volver atrás a probar otro.
+            StringBuilder regex = new StringBuilder("^");
+            regex.append(Pattern.quote(segmentos.get(0)));
+            for (int i = 0; i < grupos; i++) {
+                String siguienteTramo = segmentos.get(i + 1);
+                if (esDigito.get(i)) {
+                    regex.append("(-?\\d++)"); // ya acotado por el propio alfabeto: posesivo no cambia qué cuadra
+                } else if (siguienteTramo.isEmpty()) {
+                    // nada que buscar por delante (el molde termina en el marcador, o hay dos marcadores
+                    // seguidos): perezoso normal, no hay otro grupo después que fuerce un retroceso en cascada
+                    regex.append("(.+?)");
+                } else {
+                    regex.append("((?:(?!").append(Pattern.quote(siguienteTramo)).append(").)++)");
+                }
+                regex.append(Pattern.quote(siguienteTramo));
+            }
+            regex.append('$');
+            return new Plantilla(clave, valor, fijo.toString(), segmentos.get(0),
                     Pattern.compile(regex.toString(), Pattern.DOTALL), destino);
         }
 

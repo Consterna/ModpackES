@@ -141,6 +141,41 @@ class TablaTest {
     }
 
     @Test
+    void variosMarcadoresConSeparadorRepetidoNoColapsaElJuego() {
+        // Caso real (H-018 de la auditoria de pruebas totales): una plantilla con varios %s separados por el
+        // mismo texto corto, aplicada a un texto largo que nunca cuadra entera, hacia que el motor probara
+        // todas las formas de repartir el texto entre los grupos antes de rendirse: con 8 marcadores y solo 40
+        // caracteres ya tardaba 225 ms, y seguia creciendo sin control (confirmado al investigar el hallazgo).
+        Tabla t = tabla("a%sa%sa%sa%sa%sa%sa%sa%s!", "a%sa%sa%sa%sa%sa%sa%sa%s!");
+        StringBuilder largo = new StringBuilder();
+        for (int i = 0; i < 1_000_000; i++) {
+            largo.append('a'); // nunca termina en "!": la plantilla entera nunca cuadra
+        }
+        long inicio = System.nanoTime();
+        assertNull(t.traducir(largo.toString()));
+        long ms = (System.nanoTime() - inicio) / 1_000_000;
+        assertTrue(ms < 2000, "tardo " + ms + " ms en un millon de caracteres: deberia ser casi instantaneo");
+    }
+
+    @Test
+    void marcadoresSeguidosDeTextoRepetidoSiguenCoincidiendoBien() {
+        // El arreglo de H-018 cambia cómo se arma la expresión regular (ya no deja que el motor pruebe otra
+        // forma de repartir el texto si la primera no alcanza): confirma que lo que antes coincidía bien
+        // sigue coincidiendo igual, incluido cuando el separador se repite dentro del propio dato capturado.
+        Tabla t = tabla("Slot: %s, %s, %s!", "Ranura: %s, %s, %s!");
+        assertEquals("Ranura: a, b, c!", t.traducir("Slot: a, b, c!"));
+        assertEquals("Ranura: uno, dos y tres, cuatro!", t.traducir("Slot: uno, dos y tres, cuatro!"));
+        assertNull(t.traducir("Slot: a, b!")); // falta un dato
+        assertNull(t.traducir("Slot: a, b, c")); // sin el "!" final
+    }
+
+    @Test
+    void marcadoresSeguidosSinTextoFijoEntreMedioSiguenFuncionando() {
+        Tabla t = tabla("AB%s%sCD", "XY%s%sZW");
+        assertEquals("XY12ZW", t.traducir("AB12CD"));
+    }
+
+    @Test
     void lasPlantillasSobrevivenAlCombinarYSeCuentan() {
         Tabla a = tabla("Hello %s, welcome back!", "¡Hola %s, bienvenido de nuevo!", "Exact text here", "Texto exacto");
         Tabla total = a.combinar(tabla("Another %d things here", "Otras %d cosas aquí"));
