@@ -39,6 +39,29 @@ def test_pack_legacy(tmp_path: Path, version: str, archivo: str) -> None:
     assert meta["pack"]["pack_format"] in (2, 3)
 
 
+def test_repetir_no_reescribe_la_marca_si_nada_cambio(tmp_path: Path) -> None:
+    """H-009: antes, cada `preparar()` o `guardar_indice()` reescribía la marca con una fecha nueva aunque el
+    resto fuera idéntico. Ahora, si solo cambiaría la fecha, el archivo no se toca."""
+    juego = fabrica.prism(tmp_path, "1.21.11", "neoforge")
+    ruta_marca = juego / "resourcepacks" / "Traduccion_ES" / MARCA
+    with Instancia(juego) as inst:
+        pack = PackSalida(inst)
+        pack.preparar()
+        antes = ruta_marca.read_bytes()
+        pack.preparar()  # repetir con lo mismo: no debería tocar el archivo
+        assert ruta_marca.read_bytes() == antes
+
+        indice: dict[str, object] = {"version": 1, "fecha": "2026-01-01T00:00:00+00:00", "modulos": {}}
+        pack.guardar_indice(indice)
+        con_indice = ruta_marca.read_bytes()
+        assert con_indice != antes  # esta vez sí hay algo nuevo que guardar
+        pack.guardar_indice({**indice, "fecha": "2026-01-02T00:00:00+00:00"})  # mismo índice, solo cambia su fecha
+        assert ruta_marca.read_bytes() == con_indice
+
+        pack.guardar_indice({"version": 1, "fecha": "2026-01-02T00:00:00+00:00", "modulos": {"m": {}}})
+        assert ruta_marca.read_bytes() != con_indice  # esto sí es un cambio real: se escribe
+
+
 def test_no_se_escribe_fuera_del_pack(tmp_path: Path) -> None:
     juego = fabrica.prism(tmp_path, "1.20.1")
     with Instancia(juego) as inst:
