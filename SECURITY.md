@@ -1,3 +1,5 @@
+**Español** · [English](SECURITY.en.md) · [中文](SECURITY.zh-CN.md)
+
 # Seguridad
 
 ## Versiones con soporte

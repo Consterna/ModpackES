@@ -6,6 +6,14 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 
 ## [Sin publicar]
 
+### Agregado
+
+- **El README y la política de seguridad, también en inglés y en chino** ([README.en.md](README.en.md),
+  [README.zh-CN.md](README.zh-CN.md)), con un selector de idioma arriba. La app sigue en español: el README en
+  inglés lo explica en las preguntas frecuentes.
+- **Guía para publicar una versión** ([docs/publicar-version.md](docs/publicar-version.md)): CHANGELOG, número de
+  versión, etiqueta y qué hace el workflow de release, enlazada desde CONTRIBUTING.
+
 ## [2.3.2] - 2026-11-28
 
 ### Corregido
