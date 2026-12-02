@@ -6,6 +6,8 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 
 ## [Sin publicar]
 
+## [2.3.3] - 2026-12-02
+
 ### Agregado
 
 - **El README y la política de seguridad, también en inglés y en chino** ([README.en.md](README.en.md),
@@ -410,7 +412,8 @@ Farming Crossing 4 (1.20.1, Forge).
 
 - Script y ventana mínimos para FTB Quests, Patchouli, Citadel y lang de mods en una sola instancia.
 
-[Sin publicar]: https://github.com/Consterna/ModpackES/compare/v2.3.2...HEAD
+[Sin publicar]: https://github.com/Consterna/ModpackES/compare/v2.3.3...HEAD
+[2.3.3]: https://github.com/Consterna/ModpackES/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/Consterna/ModpackES/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Consterna/ModpackES/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Consterna/ModpackES/compare/v2.2.0...v2.3.0
