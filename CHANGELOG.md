@@ -13,6 +13,9 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
   inglés lo explica en las preguntas frecuentes.
 - **Guía para publicar una versión** ([docs/publicar-version.md](docs/publicar-version.md)): CHANGELOG, número de
   versión, etiqueta y qué hace el workflow de release, enlazada desde CONTRIBUTING.
+- **Pruebas Java para el wrapper del mod de apoyo** (`ModpackESRuntime`, una por familia de loader: Forge,
+  Fabric y NeoForge): que las variantes de idioma se eligen bien y que un fallo inesperado nunca rompe el juego
+  y se anota una sola vez, la garantía que ya prometía el código pero que nadie probaba todavía.
 
 ### Corregido
 
@@ -33,12 +36,6 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
   `--autoprueba` tenía un camino aparte); ahora imprime la versión y termina, como el paquete de Python instalado
   (hallazgo H-017; la otra mitad, un proceso hijo huérfano de PyInstaller en modo «onefile», ya no aplica desde
   que el portable pasó a ser una carpeta en vez de un `.exe` suelto).
-
-### Agregado
-
-- **Pruebas Java para el wrapper del mod de apoyo** (`ModpackESRuntime`, una por familia de loader: Forge,
-  Fabric y NeoForge): que las variantes de idioma se eligen bien y que un fallo inesperado nunca rompe el juego
-  y se anota una sola vez, la garantía que ya prometía el código pero que nadie probaba todavía.
 
 ## [2.3.2] - 2026-11-28
 
