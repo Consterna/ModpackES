@@ -13,6 +13,8 @@ todos los mods, con un par de clics.
 ![Windows 10 y 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![Minecraft 1.7.10 a 26.x](https://img.shields.io/badge/Minecraft-1.7.10%20a%2026.x-62B47A)
 
+**Español** · [English](README.en.md) · [中文](README.zh-CN.md)
+
 [**Descargar el instalador**](https://github.com/Consterna/ModpackES/releases/latest/download/ModpackES-instalador.exe)
 · [versión portable](https://github.com/Consterna/ModpackES/releases/latest/download/ModpackES-portable.zip)
 · [Cómo se usa](#cómo-se-usa) · [Preguntas frecuentes](#preguntas-frecuentes) · [Cambios](CHANGELOG.md)
