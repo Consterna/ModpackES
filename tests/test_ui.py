@@ -13,6 +13,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
+from traductor_es import __version__
 from traductor_es.fuentes import vanilla
 from traductor_es.fuentes.lanzadores import InstanciaEncontrada
 from traductor_es.motores.base import Motor
@@ -124,6 +125,13 @@ def test_error_se_muestra_y_libera_la_ventana(qtbot: QtBot, tmp_path: Path) -> N
     qtbot.waitUntil(lambda: v._hilo is None and "Se detuvo" in v.estado.text(), timeout=30000)  # pyright: ignore[reportPrivateUsage]
     assert "No encuentro" in v.log.toPlainText() and v.b_principal.isEnabled() and v.detalles.abierta
     assert v.b_principal.text() == "Analizar (gratis)" and v.aviso.tipo == "error"
+
+
+def test_version_imprime_y_termina_sin_abrir_la_ventana(capsys: pytest.CaptureFixture[str]) -> None:
+    """H-017: en el .exe de la ventana, `--version` abría igual la ventana y se quedaba esperando, porque todo
+    lo que no era `--autoprueba` caía en mostrarla."""
+    assert main(["--version"]) == 0
+    assert __version__ in capsys.readouterr().out
 
 
 def test_exportar_pack_y_kit(tmp_path: Path) -> None:

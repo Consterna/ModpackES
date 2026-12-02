@@ -42,6 +42,16 @@ def motores_de(marca: dict[str, Any]) -> list[str]:
     return sorted({m for m in cast(list[object], lista) if isinstance(m, str)})
 
 
+def _sin_fechas(marca: dict[str, Any]) -> dict[str, Any]:
+    """La marca sin sus dos fechas (la propia y la de `indice`), que se renuevan en cada ejecución aunque no
+    haya nada nuevo que traducir: así una repetición no reescribe el archivo solo por eso (H-009)."""
+    sin_fecha = {k: v for k, v in marca.items() if k != "fecha"}
+    indice = sin_fecha.get("indice")
+    if isinstance(indice, dict):
+        sin_fecha["indice"] = {k: v for k, v in cast("dict[str, Any]", indice).items() if k != "fecha"}
+    return sin_fecha
+
+
 def _parte_segura(parte: str) -> bool:
     if not _PARTE_VALIDA.fullmatch(parte) or parte in (".", "..") or parte != parte.rstrip(". "):
         return False  # Windows quita los puntos y espacios del final: «a.» y «a» serían la misma carpeta
@@ -95,6 +105,8 @@ class PackSalida:
         self._escribir_marca(marca)
 
     def _escribir_marca(self, marca: dict[str, Any]) -> None:
+        if _sin_fechas(marca) == _sin_fechas(self.leer_marca()):
+            return  # nada más que la fecha cambiaría: no tocar el archivo (ni su fecha de modificación)
         if "indice" in marca:  # puede tener decenas de miles de claves: sin sangría ocupa la mitad
             texto = json.dumps(marca, ensure_ascii=False, separators=(",", ":"))
         else:

@@ -37,8 +37,10 @@ public final class ModpackESRuntime implements ClientModInitializer {
     public static final String ID = "modpackes_runtime";
     private static final Logger LOG = LogUtils.getLogger();
 
-    private static volatile Tabla tabla = Tabla.VACIA;
-    private static boolean avisado;
+    // Sin `private`: las pruebas (ModpackESRuntimeTest) llaman estos métodos y campos directamente, sin tener
+    // que simular un juego corriendo. Siguen sin ser parte de ninguna API pública del mod.
+    static volatile Tabla tabla = Tabla.VACIA;
+    static boolean avisado;
 
     @Override
     public void onInitializeClient() {
@@ -48,7 +50,7 @@ public final class ModpackESRuntime implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((cliente, pantalla, ancho, alto) -> alIniciarPantalla(pantalla));
     }
 
-    private static Component alRecibirMensaje(Component mensaje, boolean barraDeAccion) {
+    static Component alRecibirMensaje(Component mensaje, boolean barraDeAccion) {
         try {
             Component nuevo = Reescritor.reescribir(mensaje, tabla);
             return nuevo != null ? nuevo : mensaje;
@@ -58,7 +60,7 @@ public final class ModpackESRuntime implements ClientModInitializer {
         }
     }
 
-    private static void alCrearTooltip(List<Component> lineas) {
+    static void alCrearTooltip(List<Component> lineas) {
         try {
             Tabla actual = tabla;
             if (actual.vacia()) {
@@ -75,7 +77,7 @@ public final class ModpackESRuntime implements ClientModInitializer {
         }
     }
 
-    private static void alIniciarPantalla(Screen pantalla) {
+    static void alIniciarPantalla(Screen pantalla) {
         try {
             Tabla actual = tabla;
             if (actual.vacia()) {
@@ -90,7 +92,7 @@ public final class ModpackESRuntime implements ClientModInitializer {
     }
 
     /** Un fallo se anota una sola vez: el juego nunca debe romperse ni llenar el registro por esto. */
-    private static synchronized void avisar(Throwable e) {
+    static synchronized void avisar(Throwable e) {
         if (!avisado) {
             avisado = true;
             LOG.warn("ModpackES Runtime: no pude cambiar un texto; se deja el original", e);

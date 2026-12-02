@@ -62,6 +62,11 @@ def _autoprueba(carpeta: str, salida: str) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     argumentos = list(sys.argv[1:] if argv is None else argv)
+    if argumentos[:1] == ["--version"]:
+        # El .exe de la ventana (H-017) no tenía esto: `--version` abría la ventana igual y se quedaba
+        # esperando, porque antes de aquí todo lo que no era --autoprueba caía en mostrar la ventana.
+        print(f"{NOMBRE} {__version__}")
+        return 0
     app = QApplication.instance() or QApplication([sys.argv[0], *argumentos])
     QApplication.setApplicationName(NOMBRE)
     QApplication.setApplicationVersion(__version__)
