@@ -19,11 +19,26 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 - **El mod de apoyo ya no se puede trabar con plantillas de muchos `%s`.** Una plantilla con varios marcadores
   separados por el mismo texto corto, comparada con un texto largo que no le corresponde, hacía que la expresión
   regular probara cada forma de repartir el texto entre los marcadores: con 8 marcadores y 40 caracteres ya tardaba
-  más de 200 ms, y crecía sin control. Ahora el molde se compara en tiempo lineal, sin expresión regular, y elige
-  el mismo reparto de los datos que antes (hallazgo H-018 de la auditoría, que había quedado como sospecha).
+  más de 200 ms, y crecía sin control (más de un millón de veces más lento con solo 40 caracteres más). Ahora cada
+  marcador seguido de texto fijo se busca sin volver atrás una vez encontrado, así que el motor ya no tiene que
+  retroceder y probar otro reparto: sigue eligiendo el mismo reparto de los datos que antes, pero en tiempo lineal
+  (hallazgo H-018 de la auditoría, que había quedado como sospecha; confirmado y corregido).
 - **Una clave de `.lang` que empieza con `#` ya no se pierde en silencio.** El juego lee esa línea como un
   comentario, así que la clave no se puede guardar en ese formato: ahora no se escribe y queda un aviso en el
   registro (hallazgo H-007).
+- **Repetir una traducción ya no reescribe la marca del pack si nada cambió.** `traductor_es.json` llevaba una
+  fecha nueva (la propia y la del índice de cambios) aunque los textos fueran idénticos byte a byte; ahora, si
+  lo único distinto sería la fecha, el archivo no se toca (hallazgo H-009).
+- **`--version` en el `.exe` de la ventana ya no abre la ventana.** Antes se quedaba esperando (solo
+  `--autoprueba` tenía un camino aparte); ahora imprime la versión y termina, como el paquete de Python instalado
+  (hallazgo H-017; la otra mitad, un proceso hijo huérfano de PyInstaller en modo «onefile», ya no aplica desde
+  que el portable pasó a ser una carpeta en vez de un `.exe` suelto).
+
+### Agregado
+
+- **Pruebas Java para el wrapper del mod de apoyo** (`ModpackESRuntime`, una por familia de loader: Forge,
+  Fabric y NeoForge): que las variantes de idioma se eligen bien y que un fallo inesperado nunca rompe el juego
+  y se anota una sola vez, la garantía que ya prometía el código pero que nadie probaba todavía.
 
 ## [2.3.2] - 2026-11-28
 
