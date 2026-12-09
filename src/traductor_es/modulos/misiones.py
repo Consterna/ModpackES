@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..formatos import json_cadenas, lang_json5, nbt, snbt
+from ..formatos import json5_cadenas, json_cadenas, lang_json5, nbt, snbt
 from .base import Contexto, Pieza, Resumen, aplicar, con_vecindad, contar, piezas_de, unidades
 from .cambios import Lugar
 
@@ -91,6 +91,31 @@ def es_texto_en_linea(c: snbt.Cadena) -> bool:
     if c.campo == "description" and "rewards" in c.ruta and "tasks" not in c.ruta:
         return True
     return es_nombre_de_recompensa(c) or es_nombre_de_caja(c)
+
+
+def es_nombre_con_estilo(c: snbt.Cadena) -> bool:
+    """El nombre o una línea de descripción de un objeto de recompensa guardado como componente de texto con estilo.
+
+    En 26.x el objeto se guarda con su codec en JSON5: un nombre simple es una cadena (`"minecraft:custom_name":
+    "Golden Bite"`), pero uno con color o sin cursiva es un objeto (`{text: "Golden Bite", italic: false}`). Solo se
+    toma el `text` directo; `translate` es una clave y no se toca.
+    """
+    if c.campo != "text" or not c.ruta or c.ruta[-1] not in _NOMBRES_DE_OBJETO or "components" not in c.ruta:
+        return False
+    return "rewards" in c.ruta and "tasks" not in c.ruta
+
+
+def es_nombre_de_recompensa_json5(c: snbt.Cadena) -> bool:
+    return es_nombre_de_recompensa(c) or es_nombre_con_estilo(c)
+
+
+def es_texto_en_linea_json5(c: snbt.Cadena) -> bool:
+    """Lo que sigue en los capítulos, `data.json5` y las tablas de recompensa de FTB Quests 26.x.
+
+    Lo mismo que en 1.21 con carpeta lang (`es_texto_en_linea`: comprobado en `ToastReward`, `BaseQuestFile` y
+    `LootCrate` de FTB Quests 26.x), más los nombres de recompensa con estilo.
+    """
+    return es_texto_en_linea(c) or es_nombre_con_estilo(c)
 
 
 _NEUTRO_SNBT = b"{\n}\n"
@@ -194,6 +219,20 @@ class _Base:
 # ====================================================================== FTB Quests
 
 
+@dataclass(frozen=True, slots=True)
+class _Formato:
+    """Cómo leer y reescribir sin pérdidas un archivo de FTB Quests con texto en línea (SNBT o JSON5)."""
+
+    escanear: Callable[[str], list[snbt.Cadena]]
+    reemplazar: Callable[[str, Sequence[snbt.Cadena], Mapping[int, str]], str]
+    es_nombre: Callable[[snbt.Cadena], bool]  #: nombre de recompensa (va aparte, en el tono de la interfaz)
+    neutro: bytes
+
+
+_SNBT = _Formato(snbt.escanear, snbt.reemplazar, es_nombre_de_recompensa, _NEUTRO_SNBT)
+_JSON5 = _Formato(json5_cadenas.escanear, json5_cadenas.reemplazar, es_nombre_de_recompensa_json5, _NEUTRO_JSON5)
+
+
 #: Formatos con un archivo por idioma (la versión de España también los escribe)
 _POR_IDIOMA = frozenset({"lang", "json5"})
 
@@ -262,6 +301,14 @@ class FTBQuests(_Base):
                     pedidos |= {c.texto for c in snbt.escanear(original.decode("utf-8")) if en_objeto_de_tarea(c)}
                 except (ValueError, UnicodeDecodeError):
                     continue
+        for ruta in sorted(raiz.rglob("*.json5")):
+            original = None if "lang" in ruta.relative_to(raiz).parts else self._original(ruta)
+            if original is not None:
+                try:
+                    cadenas = json5_cadenas.escanear(original.decode("utf-8-sig"))
+                except (ValueError, UnicodeDecodeError):
+                    continue
+                pedidos |= {c.texto for c in cadenas if en_objeto_de_tarea(c)}
         for ruta in sorted(raiz.rglob("*.nbt")):
             original = self._original(ruta)
             if original is not None:
@@ -278,14 +325,8 @@ class FTBQuests(_Base):
                 continue  # los capítulos tienen un solo idioma: ya los tradujo la pasada principal
             if formato == "json5":
                 yield from self._json5(raiz)
-                if not self.ctx.solo_por_idioma and any(
-                    p for p in raiz.rglob("*.json5") if "lang" not in p.relative_to(raiz).parts
-                ):
-                    self.ctx.registro(
-                        f"{raiz.name}: en FTB Quests 26.x se traducen los textos de lang/. Lo que sigue dentro de "
-                        "los capítulos (avisos de recompensa, mensaje de bloqueo, nombres de recompensas) queda "
-                        "en inglés"
-                    )
+                if not self.ctx.solo_por_idioma:  # un solo idioma en los capítulos: ya los hizo la pasada principal
+                    yield from self._json5_en_linea(raiz)
             elif formato == "lang":
                 yield from self._lang(raiz)
                 if not self.ctx.solo_por_idioma:  # un solo idioma en los capítulos: ya los hizo la pasada principal
@@ -317,12 +358,18 @@ class FTBQuests(_Base):
                 yield trabajo
 
     def _trabajo_snbt(
-        self, src: str, destinos: list[Path], filtro: Callable[[snbt.Cadena], bool], fijos: Mapping[int, str]
+        self,
+        src: str,
+        destinos: list[Path],
+        filtro: Callable[[snbt.Cadena], bool],
+        fijos: Mapping[int, str],
+        formato: _Formato | None = None,
     ) -> _Trabajo:
-        cadenas = [c for c in snbt.escanear(src) if filtro(c)]
+        formato = formato or _SNBT
+        cadenas = [c for c in formato.escanear(src) if filtro(c)]
         # Los nombres de recompensa van aparte (sin vecindad y en el tono de la interfaz, como el nombre de un objeto),
         # para que los textos de las misiones y sus pistas salgan igual que sin ellos
-        nombres = [c for c in cadenas if c.inicio not in fijos and es_nombre_de_recompensa(c)]
+        nombres = [c for c in cadenas if c.inicio not in fijos and formato.es_nombre(c)]
         de_nombre = {c.inicio for c in nombres}
         piezas = con_vecindad(
             [
@@ -346,9 +393,9 @@ class FTBQuests(_Base):
                 hechos += sum(1 for u in us if u in trad)
                 faltan += sum(1 for u in us if u not in trad)
                 nuevos[c.inicio] = aplicar(c.texto, trad)
-            return snbt.reemplazar(src, cadenas, nuevos).encode("utf-8"), hechos, faltan
+            return formato.reemplazar(src, cadenas, nuevos).encode("utf-8"), hechos, faltan
 
-        return _Trabajo(destinos, piezas, generar, _NEUTRO_SNBT)
+        return _Trabajo(destinos, piezas, generar, formato.neutro)
 
     # ---------------------------------------------------------------- carpeta lang (2001.4+ / 2100+)
     def _lang(self, raiz: Path) -> Iterator[_Trabajo]:
@@ -393,6 +440,42 @@ class FTBQuests(_Base):
             if n < len(lista) and lista[n].strip() and lista[n] != c.texto:
                 fijos[c.inicio] = lista[n]
         return fijos
+
+    # ---------------------------------------------------------------- JSON5 en línea (26.x)
+    def _json5_en_linea(self, raiz: Path) -> Iterator[_Trabajo]:
+        """Lo que FTB Quests 26.x no pasa a lang: el aviso de una recompensa (`toast`), el mensaje de bloqueo de
+        `data.json5`, los nombres de los objetos de recompensa y el de las cajas de botín. Se traduce en el sitio,
+        con copia de seguridad, como el SNBT de 1.21: los capítulos tienen un solo idioma."""
+        pedidos = self._pedidos_por_tareas(raiz)
+
+        def elegir(c: snbt.Cadena) -> bool:
+            return es_texto_en_linea_json5(c) and not (en_objeto_de(c, "rewards") and c.texto in pedidos)
+
+        for ruta in sorted(raiz.rglob("*.json5")):
+            if "lang" in ruta.relative_to(raiz).parts:
+                continue
+            original = self._original(ruta)
+            if original is None:
+                continue
+            bom = original.startswith(b"\xef\xbb\xbf")
+            try:
+                trabajo = self._trabajo_snbt(original.decode("utf-8-sig"), [ruta], elegir, {}, _JSON5)
+            except (ValueError, UnicodeDecodeError):
+                self.ctx.registro(f"{ruta.name} está dañado: se deja igual")
+                continue
+            if not trabajo.piezas:
+                continue  # un capítulo sin nada en línea no se toca
+            if bom:
+                generar = trabajo.generar
+
+                def con_bom(
+                    trad: Mapping[str, str], generar: Callable[[Mapping[str, str]], tuple[bytes, int, int]] = generar
+                ) -> tuple[bytes, int, int]:
+                    datos, hechos, faltan = generar(trad)
+                    return b"\xef\xbb\xbf" + datos, hechos, faltan
+
+                trabajo.generar = con_bom
+            yield trabajo
 
     # ---------------------------------------------------------------- carpeta lang en JSON5 (26.x)
     def _json5(self, raiz: Path) -> Iterator[_Trabajo]:

@@ -43,6 +43,7 @@ from traductor_es.formatos import (  # noqa: E402
     comandos,
     componente,
     javascript,
+    json5_cadenas,
     json_cadenas,
     json_texto,
     lang_json,
@@ -90,6 +91,13 @@ def _json5_ida_vuelta(b: bytes) -> None:
     assert lang_json5.leer(lang_json5.escribir(datos)) == datos, "ida y vuelta JSON5"
 
 
+def _json5_cadenas_ida_vuelta(src: str) -> None:
+    cadenas = json5_cadenas.escanear(src)
+    assert json5_cadenas.reemplazar(src, cadenas, {c.inicio: c.texto for c in cadenas}) == src, "ida y vuelta JSON5"
+    nuevo = json5_cadenas.reemplazar(src, cadenas, {c.inicio: c.texto + "'\"\\\n\u2028" for c in cadenas})
+    assert len(json5_cadenas.escanear(nuevo)) == len(cadenas), "JSON5 reescrito"  # sigue siendo válido
+
+
 def _nbt(b: bytes) -> None:
     raiz, compresion = nbt.leer(b)
     list(nbt.cadenas(raiz))
@@ -133,6 +141,7 @@ PARSERS: dict[str, tuple[Callable[[bytes], object], tuple[str, ...]]] = {
     "json_texto": (_texto(json_texto.extraer), ("*.json",)),
     "lang_json": (lang_json.leer, ("en_us.json",)),
     "lang_json5": (_json5_ida_vuelta, ("*.json5", "en_us.json")),
+    "json5_cadenas": (_texto(_json5_cadenas_ida_vuelta), ("*.json5", "*.json")),
     "lang_legacy": (lang_legacy.leer, ("en_US.lang", "en_us.lang")),
     "javascript": (_texto(_js_ida_vuelta), ("*.js",)),
     "comandos": (_texto(lambda s: [comandos.analizar(x) for x in s.splitlines()[:200]]), ("*.mcfunction",)),
