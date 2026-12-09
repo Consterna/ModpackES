@@ -169,7 +169,8 @@ that text shows up, and takes effect the next time you translate, for free. If a
 of the original's codes (`%s`, `§a`, `$(l)`…), it isn't saved, so it can't break the game.
 
 > [!NOTE]
-> The executable has no digital signature, so Windows SmartScreen may warn you the first time. Click
+> The executable has no digital signature yet ([code signing policy](#code-signing-policy)), so Windows
+> SmartScreen may warn you the first time. Click
 > "More info" → "Run anyway". You can verify the file with the SHA-256 included on each release page, or
 > with `gh attestation verify ModpackES-instalador.exe -R Consterna/ModpackES` (or
 > `ModpackES-portable.zip`), which confirms this repository's GitHub Actions built it.
@@ -353,6 +354,26 @@ texts.
 - Against a 148-text reference bank, Gemini 3.8 Flash translated 100% of it with a chrF of 85 and
   respected every glossary term: details and limits of that measurement are in
   [docs/calidad.md](docs/calidad.md).
+
+## Privacy
+
+The app has no accounts and sends no statistics. It only connects to the translation engine you choose, when
+you translate, and to GitHub, to check for new versions (you can turn that off in **Ajustes**). What goes to each
+and what stays on your PC: [docs/privacidad.md](docs/privacidad.md#privacy-english).
+
+## Code signing policy
+
+Until SignPath approves the project, releases ship unsigned. Once they are signed:
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Only the installer and the `.exe` built by GitHub Actions from this repository, with the
+  [release workflow](.github/workflows/release.yml), get signed.
+- Authors and reviewers: [Cristian (Consterna)](https://github.com/Consterna), the project's only maintainer.
+  Changes from anyone else go through a pull request he reviews.
+- Approver for every signing request: [Cristian (Consterna)](https://github.com/Consterna).
+- Privacy: [docs/privacidad.md](docs/privacidad.md#privacy-english).
 
 ## Development
 

@@ -32,6 +32,8 @@ SetupIconFile={#Icono}
 UninstallDisplayIcon={app}\ModpackES.exe
 UninstallDisplayName=ModpackES {#Version}
 LicenseFile={#Licencia}
+; Qué datos salen del PC (requisito de la firma con SignPath, ver docs/firma.md)
+InfoBeforeFile=privacidad.txt
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
