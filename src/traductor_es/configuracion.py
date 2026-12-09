@@ -66,23 +66,24 @@ def leer_clave(motor: str = "gemini") -> str | None:
 LARGO_MINIMO_CLAVE = 8
 
 
-def problema_de_clave(clave: str) -> str | None:
+def problema_de_clave(clave: str, motor: str = "gemini") -> str | None:
     """Por qué no parece una clave válida, o None si está bien. Atrapa sobre todo el Ctrl+V que la terminal de
-    Windows no pega en un aviso oculto y deja como el carácter de control 0x16."""
+    Windows no pega en un aviso oculto y deja como el carácter de control 0x16. El largo no se exige al motor
+    «personalizado»: un servidor propio puede usar cualquier clave."""
     clave = clave.strip()
     if any(unicodedata.category(c) == "Cc" for c in clave):
         return (
             "La clave tiene caracteres de control: parece que el pegado no funcionó. En la terminal de Windows pega "
             "con clic derecho (o Ctrl+Shift+V), no con Ctrl+V."
         )
-    if len(clave) < LARGO_MINIMO_CLAVE:
+    if motor != "personalizado" and len(clave) < LARGO_MINIMO_CLAVE:
         return f"La clave es demasiado corta ({len(clave)} caracteres): revisa que la copiaste entera."
     return None
 
 
 def guardar_clave(clave: str, motor: str = "gemini") -> None:
     """Guarda la clave. Lanza ValueError, sin guardar nada, si no parece una clave (ver `problema_de_clave`)."""
-    problema = problema_de_clave(clave)
+    problema = problema_de_clave(clave, motor)
     if problema:
         raise ValueError(problema)
     registro.ocultar(clave)

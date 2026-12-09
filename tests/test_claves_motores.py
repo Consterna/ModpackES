@@ -23,6 +23,11 @@ def test_una_clave_normal_no_tiene_problema() -> None:
     assert configuracion.problema_de_clave("  sk-or-v1-0123456789abcdef  ") is None
 
 
+def test_un_servidor_personalizado_puede_usar_una_clave_corta() -> None:
+    assert configuracion.problema_de_clave("abc", "personalizado") is None
+    assert configuracion.problema_de_clave("ab\x16", "personalizado") is not None
+
+
 def test_la_cli_no_guarda_un_pegado_fallido(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
