@@ -18,6 +18,25 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 - La release espera hasta 60 minutos a que se apruebe la firma en SignPath (antes, 10), porque la aprobación es
   manual. Las notas de una release firmada enlazan la política de firma y la de privacidad.
 
+### Corregido
+
+- **OpenRouter con un modelo que no admite el esquema JSON ya traduce.** Ningún proveedor de ese modelo aceptaba
+  la salida con esquema, OpenRouter respondía 404 «No endpoints found…» y la app decía que no encontraba el modelo,
+  aunque «Probar conexión» lo listaba. Ahora pasa a JSON simple, como ya hacía con un 400 del mismo tipo.
+- **Un modelo con un nombre inválido ahora da error.** OpenRouter responde 400 «… is not a valid model ID», la app
+  lo tomaba por un pedido demasiado grande, partía el lote hasta el final y terminaba «bien» con 0 textos
+  traducidos. Ahora avisa que no reconoce el modelo. Un 400 sin ningún motivo (lo que responde OpenRouter a una
+  clave mal guardada) también es fatal y sugiere revisar la clave.
+- **`clave guardar` ya no guarda un pegado fallido.** En la terminal de Windows, Ctrl+V no pega en el aviso oculto
+  y dejaba como clave el carácter de control 0x16. La línea de comandos y la ventana rechazan ahora una clave con
+  caracteres de control o de menos de 8 caracteres (salvo en «Otro compatible con OpenAI»), sin guardar nada, y
+  explican que hay que pegar con clic derecho.
+- **La línea de comandos manda la clave opcional de «Otro compatible con OpenAI».** La ventana sí la mandaba; la
+  línea de comandos solo leía la clave de los motores que la exigen, así que un servidor propio con clave
+  (vLLM, Groq, Together…) respondía 401.
+- **«Probar conexión» con el servidor local apagado da el mensaje de siempre** («¿Está abierto Ollama…?») en vez
+  del error de Windows en crudo (`WinError 10061`).
+
 ## [2.3.3] - 2026-12-02
 
 ### Agregado

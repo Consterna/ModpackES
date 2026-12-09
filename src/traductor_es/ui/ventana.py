@@ -779,7 +779,11 @@ class Ventana(QMainWindow):
             self.dialogo_motor, f"Clave de {nombre}", f"Pega tu clave{donde}:", QLineEdit.EchoMode.Password
         )
         if ok and clave.strip():
-            configuracion.guardar_clave(clave.strip(), motor)
+            try:
+                configuracion.guardar_clave(clave.strip(), motor)
+            except ValueError as e:
+                self.escribir(f"✖ {e} No se guardó nada.")
+                return
             self._actualizar_estado_clave()
             self.escribir(f"Clave de {nombre} guardada en el almacén de credenciales del sistema.")
 

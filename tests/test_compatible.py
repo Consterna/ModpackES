@@ -182,3 +182,39 @@ def test_con_un_servidor_http_real() -> None:
         servidor.server_close()
         hilo.join()
     assert recibidos[0]["model"] == "local"
+
+
+def test_openrouter_sin_proveedor_para_el_esquema_pasa_a_json_simple(armar: Callable[..., Armado]) -> None:
+    # Con require_parameters, OpenRouter responde 404 si ningún proveedor del modelo admite json_schema
+    sin_proveedor = error(404, "No endpoints found that can handle the requested parameters.")
+    m, pedidos, _ = armar(sin_proveedor, respuesta({"0": "Hola"}))
+    assert m.traducir_lote(lote("Hello")) == {"0": "Hola"}
+    assert json.loads(pedidos[1].content)["response_format"] == {"type": "json_object"}
+    # Ya en JSON simple, el mismo 404 sí es fatal: no se queda dando vueltas
+    m, _, _ = armar(sin_proveedor, sin_proveedor)
+    with pytest.raises(ErrorFatal, match="404"):
+        m.traducir_lote(lote("Hello"))
+
+
+def test_un_400_de_modelo_invalido_es_fatal_y_no_achica_el_lote(armar: Callable[..., Armado]) -> None:
+    m, pedidos, _ = armar(error(400, "no-existe/modelo:free is not a valid model ID"))
+    with pytest.raises(ErrorFatal, match="no reconoce el modelo «modelo-x»"):
+        m.traducir_lote(lote("Hello"))
+    assert len(pedidos) == 1
+
+
+def test_un_400_sin_motivo_apunta_a_la_clave(armar: Callable[..., Armado]) -> None:
+    for vacio in (httpx.Response(400), error(400)):
+        m, _, _ = armar(vacio)
+        with pytest.raises(ErrorFatal, match=r"sin dar el motivo.*clave"):
+            m.traducir_lote(lote("Hello"))
+    m, _, _ = armar(httpx.Response(400))
+    with pytest.raises(ErrorFatal, match="sin dar el motivo"):
+        m.listar_modelos()
+
+
+def test_listar_con_el_servidor_apagado_da_el_mensaje_amable(armar: Callable[..., Armado]) -> None:
+    m, _, _ = armar(httpx.ConnectError("[WinError 10061] denegó expresamente dicha conexión"), perfil="ollama")
+    with pytest.raises(ErrorFatal) as e:
+        m.listar_modelos()
+    assert "¿Está abierto Ollama" in str(e.value) and "WinError" not in str(e.value)

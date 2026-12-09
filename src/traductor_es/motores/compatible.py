@@ -75,6 +75,18 @@ def _culpa_del_formato(mensaje: str) -> bool:
     return any(p in bajo for p in ("response_format", "json_schema", "structured", "schema"))
 
 
+def _sin_proveedor_para_el_formato(mensaje: str) -> bool:
+    """El 404 de OpenRouter con `require_parameters` cuando ningún proveedor del modelo admite el esquema."""
+    bajo = mensaje.lower()
+    return "no endpoints found" in bajo and "parameter" in bajo
+
+
+def _modelo_invalido(mensaje: str) -> bool:
+    """Un 400 que dice que el modelo no existe (OpenRouter: «… is not a valid model ID»)."""
+    bajo = mensaje.lower()
+    return "not a valid model" in bajo or "model not found" in bajo or "model_not_found" in bajo
+
+
 class Compatible:
     def __init__(
         self,
@@ -153,7 +165,23 @@ class Compatible:
                 f"{self.perfil.nombre} no encuentra el modelo «{self.modelo}» o la dirección {self.direccion} (404). "
                 "«Probar conexión» muestra los modelos disponibles."
             )
+        if codigo in (400, 422):
+            mensaje = _mensaje_de_error(respuesta)
+            if _modelo_invalido(mensaje):
+                return (
+                    f"{self.perfil.nombre} no reconoce el modelo «{self.modelo}» ({codigo}). "
+                    "«Probar conexión» muestra los modelos disponibles."
+                )
+            if not mensaje.strip():
+                # OpenRouter, por ejemplo, responde así a una cabecera de clave mal formada
+                return (
+                    f"{self.perfil.nombre} rechazó el pedido ({codigo}) sin dar el motivo. Suele ser una clave mal "
+                    "guardada: vuelve a guardarla con «Guardar clave…»."
+                )
         return None
+
+    def _sin_conexion(self) -> str:
+        return f"No pude conectar con {self.direccion}. ¿Está abierto {self.perfil.nombre} con el servidor encendido?"
 
     def _antes_del_pedido(self) -> None:
         if self.enfriador is not None:
@@ -178,10 +206,7 @@ class Compatible:
                 respuesta = self._cliente.post(f"{self.direccion}/chat/completions", json=self._cuerpo(lote))
             except httpx.ConnectError as e:
                 if self.perfil.local or ultimo:
-                    raise ErrorFatal(
-                        f"No pude conectar con {self.direccion}. ¿Está abierto {self.perfil.nombre} con el servidor "
-                        "encendido?"
-                    ) from e
+                    raise ErrorFatal(self._sin_conexion()) from e
             except httpx.HTTPError:
                 if ultimo:
                     return {}
@@ -189,6 +214,13 @@ class Compatible:
                 if respuesta.is_success:
                     self._despues_del_pedido(inicio)
                     return self._leer(respuesta)
+                if (
+                    respuesta.status_code == 404
+                    and self._modo_json == "esquema"
+                    and _sin_proveedor_para_el_formato(_mensaje_de_error(respuesta))
+                ):
+                    self._modo_json = "objeto"  # ningún proveedor del modelo admite json_schema: JSON simple
+                    continue
                 fatal = self._fatal(respuesta)
                 if fatal:
                     raise ErrorFatal(fatal)
@@ -228,6 +260,8 @@ class Compatible:
     def listar_modelos(self) -> list[str]:
         try:
             respuesta = self._cliente.get(f"{self.direccion}/models")
+        except httpx.ConnectError as e:
+            raise ErrorFatal(self._sin_conexion()) from e
         except httpx.HTTPError as e:
             raise ErrorFatal(f"No pude conectar con {self.direccion}: {e}") from e
         if not respuesta.is_success:

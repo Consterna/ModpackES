@@ -39,7 +39,7 @@ def _modelo(args: argparse.Namespace) -> str:
 
 
 def _crear(args: argparse.Namespace) -> Motor:
-    clave = configuracion.leer_clave(args.motor) if fabrica.necesita_clave(args.motor) else None
+    clave = configuracion.leer_clave(args.motor)  # también la opcional (p. ej. «personalizado» con clave)
     if fabrica.necesita_clave(args.motor) and not clave:
         raise ErrorFatal(
             f"Falta la clave de {fabrica.MOTORES[args.motor]}. Guárdala con «modpackes clave guardar --motor "
@@ -372,7 +372,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.orden == "clave":
             nombre = fabrica.MOTORES[args.motor]
             if args.accion == "guardar":
-                configuracion.guardar_clave(getpass.getpass(f"Clave de {nombre} (no se muestra): "), args.motor)
+                try:
+                    configuracion.guardar_clave(getpass.getpass(f"Clave de {nombre} (no se muestra): "), args.motor)
+                except ValueError as e:
+                    _escribir(f"✖ {e} No se guardó nada.")
+                    return 1
                 _escribir("Clave guardada en el almacén de credenciales del sistema.")
             else:
                 configuracion.olvidar_clave(args.motor)

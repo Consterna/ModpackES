@@ -743,6 +743,31 @@ corriendo localmente al revisar esto.
 Verificado con `scripts/verificar.py` completo y la suite Java real (Forge, Fabric y NeoForge) para los cambios
 del mod de apoyo.
 
+## 9 de diciembre de 2026 · H-032: motores compatibles con OpenAI probados de verdad
+
+H-032 había quedado sin probar porque no había ningún motor compatible a mano. Esta vez se probaron en el PC del
+usuario con un modpack de 26 cadenas (nombres, tooltips con `%s`, `%1$s`, `%d%%`, colores `§` y un párrafo de
+libro), con la línea de comandos real y la memoria aislada en cada corrida (`TRADUCTOR_ES_DATOS`).
+
+| Motor | Modelo | Resultado |
+|---|---|---|
+| Ollama 0.40.21 | qwen2.5:3b | 24/26 del mod en 101 s; 14/14 pedidos con `json_schema`; 0 marcadores alterados. Banco de referencia: chrF 61,9 (IC 57,6–66,0) frente a 85,1 de Gemini 3.8 Flash, 22/24 términos |
+| OpenRouter | nvidia/nemotron-3.5-super-vl:free | 26/26 en 159 s; 5/5 con `json_schema`; sin 429; 0 marcadores alterados |
+| Servidor falso que rechaza el esquema | — | pasa a `json_object` tras el primer 400 y lee el JSON dentro de ```` ```json ````; 23/26 |
+
+El código funciona con servidores reales. El modelo local de 3B comete errores de calidad que el validador no
+atrapa («Mana Crystal» → «Crónica Mágica», «Craft» y «Fuel» sin traducir, inglés mezclado en el libro); el
+modelo gratuito de OpenRouter no los comete. Queda como dato para elegir modelo, no como fallo del código.
+
+**Corregidos** (ver el CHANGELOG): el 404 de OpenRouter cuando ningún proveedor admite el esquema (ahora pasa a
+JSON simple), el 400 de modelo inválido que terminaba con 0 textos y sin error, el 400 sin motivo de una clave
+mal guardada, `clave guardar` aceptando el carácter de Ctrl+V como clave, la clave opcional de «personalizado»
+que la línea de comandos no mandaba y el `WinError` en crudo al listar modelos con el servidor apagado.
+
+**Sin probar con un servidor real:** LM Studio (no está instalado; usa el mismo camino que Ollama) y DeepSeek
+(sin clave). Tampoco se vio un 429 en mitad de una traducción con OpenRouter: los reintentos siguen probados
+solo con el transporte falso de `tests/test_compatible.py`. H-032 queda cerrado para Ollama y OpenRouter.
+
 ## Cómo repetirlo
 
 ```
