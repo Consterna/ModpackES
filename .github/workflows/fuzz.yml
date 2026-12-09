@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parser: [snbt, nbt, json_cadenas, json_texto, lang_json, lang_json5, lang_legacy, javascript, comandos,
-                 componente, markdown, propiedades, options, version, zip]
+        parser: [snbt, nbt, json_cadenas, json_texto, lang_json, lang_json5, json5_cadenas, lang_legacy, javascript,
+                 comandos, componente, markdown, propiedades, options, version, zip]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

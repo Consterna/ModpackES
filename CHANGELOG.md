@@ -12,6 +12,11 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
   consulta el aviso de versión nueva y qué se queda en el PC. El instalador la muestra antes de instalar.
 - **Política de firma de código en el README** (español, inglés y chino), con los roles que pide SignPath
   Foundation para firmar el ejecutable.
+- **Lo que sigue dentro de los capítulos JSON5 de FTB Quests 26.x**, que antes quedaba en inglés con un aviso: el
+  texto de una recompensa de aviso (`toast`), el mensaje de bloqueo de `data.json5`, los nombres y descripciones de
+  los objetos de recompensa (también los que tienen color o estilo, `{text: …}`) y el nombre de las cajas de botín.
+  Se traduce en el sitio, con copia de seguridad, y solo cambian esas cadenas: los comentarios, el orden y el resto
+  del archivo quedan igual. Como en SNBT, no se toca lo que pide una tarea ni una recompensa que da ese mismo objeto.
 
 ### Cambiado
 
