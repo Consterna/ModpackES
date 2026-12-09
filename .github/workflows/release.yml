@@ -15,7 +15,7 @@ jobs:
     name: Publicar la release
     needs: construir
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75  # con firma, espera a que se apruebe a mano en SignPath (hasta 60 min)
     permissions:
       contents: write  # crear la release
       id-token: write  # firmar la atestación (Sigstore)
@@ -44,6 +44,7 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           github-artifact-id: ${{ needs.construir.outputs.artefacto }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600  # la aprobación de cada firma es manual
           output-artifact-directory: dist  # reemplaza el instalador y el zip por los firmados
 
       # El SBOM lo arma el job «sbom» del CI, sin permisos: aquí no se instala nada de PyPI
@@ -95,6 +96,7 @@ jobs:
             if [ "$FIRMAR" = "true" ]; then
               echo
               echo "Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
+              echo "[Política de firma de código](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#política-de-firma-de-código) · [privacidad](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/privacidad.md)"
             fi
           } >> notas.md
           cat notas.md
