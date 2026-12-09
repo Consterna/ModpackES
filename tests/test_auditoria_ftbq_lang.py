@@ -342,6 +342,12 @@ def test_json5_cadenas_conserva_los_escapes_del_original() -> None:
     assert json5_cadenas.reemplazar(src, [c], {c.inicio: c.texto + "!"}) == r'{ a: "\u00a7aHola\n!" }'
 
 
+@pytest.mark.parametrize("salto", ["\n", "\r", "\r\n", "\u2028", "\u2029"])
+def test_json5_cadenas_comentario_hasta_cualquier_fin_de_linea(salto: str) -> None:
+    src = "{ // nota" + salto + 'a: "uno" }'
+    assert [c.texto for c in json5_cadenas.escanear(src)] == ["uno"]
+
+
 def test_json5_cadenas_roto() -> None:
     with pytest.raises(ValueError):
         json5_cadenas.escanear("{ a: ")

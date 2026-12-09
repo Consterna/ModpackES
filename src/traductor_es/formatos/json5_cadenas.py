@@ -24,6 +24,8 @@ from .lang_legacy import BOM
 
 #: Un nombre de clave sin comillas o un valor suelto (número, true, null, Infinity…)
 _PALABRA: Final = re.compile(r"[\w$.+\-]+")
+#: Terminadores de línea de JSON5: cierran un comentario `//`
+_FIN_DE_LINEA: Final = re.compile("[\n\r\u2028\u2029]")
 #: Caracteres que no pueden ir crudos dentro de una cadena JSON5
 _CRUDOS_PROHIBIDOS: Final = {"\n": "\\n", "\r": "\\r", " ": "\\u2028", " ": "\\u2029"}
 
@@ -36,8 +38,8 @@ def _saltar_relleno(src: str, i: int) -> int:
         if c.isspace() or c == BOM:
             i += 1
         elif src.startswith("//", i):
-            fin = src.find("\n", i)
-            i = n if fin < 0 else fin + 1
+            fin = _FIN_DE_LINEA.search(src, i)
+            i = n if fin is None else fin.end()
         elif src.startswith("/*", i):
             fin = src.find("*/", i + 2)
             i = n if fin < 0 else fin + 2
