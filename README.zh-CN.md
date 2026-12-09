@@ -138,7 +138,7 @@ Quilted Fabric API（最高到 1.21.1）加载 Fabric 模组，尚未在 Quilt �
 （`%s`、`§a`、`$(l)`……），则不会被保存，以免破坏游戏。
 
 > [!NOTE]
-> 可执行文件没有数字签名，所以 Windows SmartScreen 第一次运行时可能会发出警告。点击「更多信息」→「仍要运行」。
+> 可执行文件暂时没有数字签名（[代码签名政策](#代码签名政策)），所以 Windows SmartScreen 第一次运行时可能会发出警告。点击「更多信息」→「仍要运行」。
 > 你可以用每个版本发布页面上提供的 SHA-256 校验值，或者运行
 > `gh attestation verify ModpackES-instalador.exe -R Consterna/ModpackES`（或 `ModpackES-portable.zip`），
 > 以确认该文件确实是由本仓库的 GitHub Actions 构建的。
@@ -297,6 +297,24 @@ uv run modpackes modelos [--motor ollama]
   重试时只会要求修正出错的那部分。
 - 在一个包含 148 段参考文本的测试库中，Gemini 3.8 Flash 翻译了 100% 的内容，chrF 得分为 85，并遵守了术语表中
   的所有术语：详情和测试的局限性见 [docs/calidad.md](docs/calidad.md)（西班牙语）。
+
+## 隐私
+
+应用没有账户，也不发送统计数据。它只会在翻译时连接你选择的翻译引擎，以及连接 GitHub 检查新版本（可在
+**Ajustes** 中关闭）。具体发送了什么、哪些留在你的电脑上：[docs/privacidad.md](docs/privacidad.md#privacy-english)（西班牙语和英语）。
+
+## 代码签名政策
+
+在 SignPath 批准本项目之前，发布的版本没有签名。签名之后：
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- 只签名由 GitHub Actions 通过[发布工作流](.github/workflows/release.yml)从本仓库构建的安装程序和 `.exe`。
+- 作者和审查者：[Cristian (Consterna)](https://github.com/Consterna)，本项目唯一的维护者。其他人的更改须通过由他审查的
+  pull request 合并。
+- 每次签名的批准者：[Cristian (Consterna)](https://github.com/Consterna)。
+- 隐私：[docs/privacidad.md](docs/privacidad.md#privacy-english)。
 
 ## 开发
 

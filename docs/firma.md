@@ -11,7 +11,10 @@ no estén, la release sale sin firmar, como ahora.
    - todo el proyecto es código abierto (ModpackES es GPL-3.0);
    - el ejecutable se construye en GitHub Actions desde el repositorio;
    - todos los que mantienen el proyecto usan verificación en dos pasos en GitHub y en SignPath;
-   - la SignPath Foundation figura como editor del archivo firmado.
+   - la SignPath Foundation figura como editor del archivo firmado;
+   - el README tiene la [política de firma de código](../README.md#política-de-firma-de-código) con los roles
+     (autor, revisor y aprobador) y el enlace a la [política de privacidad](privacidad.md), que el instalador
+     también muestra antes de instalar.
 2. Envía la solicitud en [signpath.org/apply](https://signpath.org/apply.html) con el enlace al repositorio.
 
 No sé cuánto tarda la aprobación ni si aceptan proyectos de una sola persona: depende de ellos.
@@ -59,10 +62,15 @@ En GitHub → *Settings* → *Secrets and variables* → *Actions*:
 Con eso, la próxima etiqueta `v*` publica el instalador y el portátil firmados. La atestación y el SHA-256 se
 calculan sobre los archivos ya firmados.
 
-## 4. Atribución
+## 4. Aprobar cada firma
+
+Cada release queda esperando a que apruebes la solicitud en SignPath. El job espera hasta 60 minutos; si no
+llega la aprobación, falla y hay que volver a lanzar el workflow.
+
+## 5. Atribución
 
 Las condiciones piden mostrar este texto donde se ofrezca la descarga firmada; las notas de la release lo
-agregan solas cuando hay firma:
+agregan solas cuando hay firma, junto con el enlace a la política de firma y a la de privacidad:
 
 > Free code signing provided by [SignPath.io](https://signpath.io), certificate by
 > [SignPath Foundation](https://signpath.org).

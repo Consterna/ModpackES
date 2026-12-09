@@ -6,6 +6,18 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Política de privacidad** ([docs/privacidad.md](docs/privacidad.md)): qué se manda al motor de traducción, qué
+  consulta el aviso de versión nueva y qué se queda en el PC. El instalador la muestra antes de instalar.
+- **Política de firma de código en el README** (español, inglés y chino), con los roles que pide SignPath
+  Foundation para firmar el ejecutable.
+
+### Cambiado
+
+- La release espera hasta 60 minutos a que se apruebe la firma en SignPath (antes, 10), porque la aprobación es
+  manual. Las notas de una release firmada enlazan la política de firma y la de privacidad.
+
 ## [2.3.3] - 2026-12-02
 
 ### Agregado

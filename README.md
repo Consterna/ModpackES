@@ -131,7 +131,8 @@ aparezca ese texto y se aplica la próxima vez que traduzcas, sin costo. Si a la
 del original (`%s`, `§a`, `$(l)`…), no se guarda, para que no rompa el juego.
 
 > [!NOTE]
-> El ejecutable no tiene firma digital, así que la primera vez Windows SmartScreen puede avisar. Pulsa
+> El ejecutable todavía no tiene firma digital ([política de firma](#política-de-firma-de-código)), así que la
+> primera vez Windows SmartScreen puede avisar. Pulsa
 > «Más información» → «Ejecutar de todas formas». Puedes comprobar el archivo con el SHA-256 que viene en la
 > página de cada versión, o con `gh attestation verify ModpackES-instalador.exe -R Consterna/ModpackES` (o
 > `ModpackES-portable.zip`), que confirma que lo construyó este repositorio en GitHub Actions.
@@ -301,6 +302,26 @@ guarda nada en la memoria de traducciones, para que la próxima traducción de v
   una palabra («Mejora de Salud mejorada») se reintenta. En el reintento se pide corregir solo lo que falló.
 - Con un banco de 148 textos de referencia, Gemini 3.8 Flash tradujo el 100 % con un chrF de 85 y respetó
   todos los términos del glosario: detalle y límites de la medición en [docs/calidad.md](docs/calidad.md).
+
+## Privacidad
+
+La app no tiene cuentas ni manda estadísticas. Solo se conecta al motor de traducción que elijas, al traducir, y
+a GitHub, para avisar de versiones nuevas (se desactiva en **Ajustes**). Qué se manda a cada uno y qué se queda en
+tu PC: [docs/privacidad.md](docs/privacidad.md).
+
+## Política de firma de código
+
+Mientras SignPath no apruebe el proyecto, las versiones salen sin firmar. Cuando se firmen:
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Solo se firman el instalador y el `.exe` que construye GitHub Actions desde este repositorio, con el
+  [workflow de release](.github/workflows/release.yml).
+- Autores y revisores: [Cristian (Consterna)](https://github.com/Consterna), el único que mantiene el proyecto. Los
+  cambios de otras personas entran por pull request revisado por él.
+- Aprobador de cada firma: [Cristian (Consterna)](https://github.com/Consterna).
+- Privacidad: [docs/privacidad.md](docs/privacidad.md).
 
 ## Desarrollo
 
