@@ -2,7 +2,7 @@
 
 ModpackES no tiene cuentas ni servidores propios y no manda estadísticas de uso. Solo se conecta a internet en dos casos:
 
-1. El motor de traducción que elijas. Al traducir, la app manda los textos en inglés del modpack, los términos del glosario que aparecen en ellos y las instrucciones de traducción, junto con tu clave de API, solo a ese servicio (Google para Gemini, OpenRouter, DeepSeek o el servidor que configures). Cada uno trata los datos según su propia política de privacidad. Con LM Studio u Ollama en tu PC no sale nada de tu equipo.
+1. El motor de traducción que elijas. Al traducir, la app manda los textos en inglés del modpack, los términos del glosario que aparecen en ellos, las instrucciones de traducción, el contexto del modpack si lo escribiste y, en la revisión automática, la traducción al español de cada texto revisado, junto con tu clave de API, solo a ese servicio (Google para Gemini, OpenRouter, DeepSeek o el servidor que configures). Cada uno trata los datos según su propia política de privacidad. Con LM Studio u Ollama en tu PC no sale nada de tu equipo.
 
 2. El aviso de versión nueva. Al abrir, la app consulta la API pública de GitHub para saber si hay una versión nueva; solo manda el nombre y la versión de la app. Se desactiva en Ajustes > Avisar al abrir si hay una versión nueva.
 

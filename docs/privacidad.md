@@ -9,6 +9,8 @@ Al pulsar «Traducir» (o la revisión automática), la app manda al motor que c
 
 - los textos en inglés del modpack que se van a traducir (misiones, libros, scripts y textos de los mods);
 - los términos del glosario que aparecen en esos textos y las instrucciones de traducción;
+- el contexto del modpack, si lo escribiste en la app (por ejemplo «granja acogedora, tono amable»);
+- en la revisión automática, además, la traducción al español de cada texto revisado;
 - tu clave de API, solo a ese servicio.
 
 Con **Gemini** los datos van a Google; con **OpenRouter** o **DeepSeek**, a esos servicios; con un servidor
@@ -41,8 +43,9 @@ ModpackES has no accounts, no servers of its own and sends no usage statistics. 
 your PC. It only goes online in two cases:
 
 1. **The translation engine you choose.** When you click "Traducir" (or run the automatic review), the app sends
-   the modpack's English texts to be translated, the matching glossary terms and the translation instructions,
-   plus your API key, only to that service: Google for Gemini, OpenRouter, DeepSeek, or the address you enter
+   the modpack's English texts to be translated, the matching glossary terms, the translation instructions, the
+   modpack context if you wrote one, and, for the automatic review, the Spanish translation of each reviewed
+   text, plus your API key, only to that service: Google for Gemini, OpenRouter, DeepSeek, or the address you enter
    for an OpenAI-compatible server. Each one handles the data under its own privacy policy. With LM Studio or
    Ollama on your PC, nothing leaves your machine. "Analizar" sends nothing.
 2. **The new-version notice.** On startup the app queries GitHub's public API for a newer release, sending only
