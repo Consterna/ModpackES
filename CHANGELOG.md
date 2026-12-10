@@ -6,6 +6,8 @@ Todos los cambios importantes de ModpackES quedan en este archivo. El formato si
 
 ## [Sin publicar]
 
+## [2.3.4] - 2026-12-10
+
 ### Agregado
 
 - **Política de privacidad** ([docs/privacidad.md](docs/privacidad.md)): qué se manda al motor de traducción, qué
@@ -448,12 +450,13 @@ Farming Crossing 4 (1.20.1, Forge).
 
 - Script y ventana mínimos para FTB Quests, Patchouli, Citadel y lang de mods en una sola instancia.
 
-[Sin publicar]: https://github.com/Consterna/ModpackES/compare/v2.3.3...HEAD
-[2.3.3]: https://github.com/Consterna/ModpackES/compare/v2.3.2...v2.3.3
-[2.3.2]: https://github.com/Consterna/ModpackES/compare/v2.3.1...v2.3.2
-[2.3.1]: https://github.com/Consterna/ModpackES/compare/v2.3.0...v2.3.1
-[2.3.0]: https://github.com/Consterna/ModpackES/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/Consterna/ModpackES/compare/v2.1.1...v2.2.0
-[2.1.1]: https://github.com/Consterna/ModpackES/compare/v2.1.0...v2.1.1
+[Sin publicar]: https://github.com/Consterna/ModpackES/compare/v2.3.4...HEAD
+[2.3.4]: https://github.com/Consterna/ModpackES/compare/9a5eb8fbfbc0da4fa711626a8c838c559947ffc8...v2.3.4
+[2.3.3]: https://github.com/Consterna/ModpackES/compare/5823e03322453ad468eef90f22a4601c0f34905f...9a5eb8fbfbc0da4fa711626a8c838c559947ffc8
+[2.3.2]: https://github.com/Consterna/ModpackES/compare/7572a6cd8ef9c1896cfd1155d1cf13572b6002bc...5823e03322453ad468eef90f22a4601c0f34905f
+[2.3.1]: https://github.com/Consterna/ModpackES/compare/541316a976ccb9f8a307f24d10e8f1258e057301...7572a6cd8ef9c1896cfd1155d1cf13572b6002bc
+[2.3.0]: https://github.com/Consterna/ModpackES/compare/0fa64f17901542271a9f7587f40d141e20839c19...541316a976ccb9f8a307f24d10e8f1258e057301
+[2.2.0]: https://github.com/Consterna/ModpackES/compare/41004a1c937dc1008b646222e98c85a903cb50f6...0fa64f17901542271a9f7587f40d141e20839c19
+[2.1.1]: https://github.com/Consterna/ModpackES/compare/v2.1.0...41004a1c937dc1008b646222e98c85a903cb50f6
 [2.1.0]: https://github.com/Consterna/ModpackES/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Consterna/ModpackES/releases/tag/v2.0.0

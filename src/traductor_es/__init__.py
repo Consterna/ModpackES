@@ -1,6 +1,6 @@
 """ModpackES: traductor de modpacks de Minecraft al español."""
 
-__version__ = "2.3.3"
+__version__ = "2.3.4"
 
 NOMBRE = "ModpackES"
 REPOSITORIO = "https://github.com/Consterna/ModpackES"
