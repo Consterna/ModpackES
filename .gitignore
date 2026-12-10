@@ -20,7 +20,6 @@ mod-runtime/*/logs/
 .corpus/
 .descargas/
 .modelos/
-.herramientas/
 
 # Datos locales
 *.db
