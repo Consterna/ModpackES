@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false  # el token no queda en .git para los pasos siguientes
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           # Sin caché al construir una release (etiqueta): una caché envenenada no puede llegar a lo que se publica
           enable-cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -92,7 +92,7 @@ jobs:
             gradle-dists-
 
       - name: Validar los gradle-wrapper.jar contra las sumas publicadas por Gradle
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
 
       - name: Compilar los mods de apoyo (ModpackES Runtime) con sus pruebas
         run: uv run python scripts/construir_mod.py
@@ -138,7 +138,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: false
 
